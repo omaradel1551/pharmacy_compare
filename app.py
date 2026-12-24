@@ -2,6 +2,7 @@ from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 from supabase import create_client
 from dotenv import load_dotenv
+from pharmacy_search import search_product
 import os
 
 load_dotenv()
@@ -93,3 +94,26 @@ def compare_prices(barcode: str):
         "offers": offers,
         "best_offer": best_offer
     }
+    @app.get("/search")
+def search_products(q: str):
+    result = supabase.table("products").select("*").execute()
+
+    products = result.data or []
+
+    product_names = [
+        product["name"]
+        for product in products
+        if product.get("name")
+    ]
+
+    matched_name = search_product(q, product_names)
+
+    if not matched_name:
+        return {"message": "لم نتمكن من تحديد المنتج بدقة"}
+
+    matched_product = next(
+        product for product in products
+        if product.get("name") == matched_name
+    )
+
+    return matched_product
