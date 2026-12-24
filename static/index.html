@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مقارن أسعار الأدوية</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f5f7fa;
+            color: #243044;
+        }
+
+        header {
+            background: #087e70;
+            color: white;
+            text-align: center;
+            padding: 35px 15px;
+        }
+
+        header h1 {
+            margin: 0 0 12px;
+        }
+
+        main {
+            max-width: 850px;
+            margin: 30px auto;
+            padding: 0 15px;
+        }
+
+        .search-box {
+            background: white;
+            padding: 22px;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px #0000000d;
+        }
+
+        input {
+            width: 100%;
+            padding: 14px;
+            border: 1px solid #d5dce5;
+            border-radius: 8px;
+            font-size: 16px;
+            margin-bottom: 12px;
+        }
+
+        button {
+            width: 100%;
+            padding: 14px;
+            background: #087e70;
+            color: white;
+            border: 0;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #06675c;
+        }
+
+        #results {
+            margin-top: 22px;
+        }
+
+        .product {
+            background: white;
+            padding: 18px;
+            margin-bottom: 15px;
+            border-radius: 10px;
+            border: 1px solid #e2e7ed;
+        }
+
+        .product h3 {
+            margin-top: 0;
+        }
+
+        .empty {
+            text-align: center;
+            padding: 25px;
+            background: white;
+            border-radius: 10px;
+            color: #64748b;
+        }
+
+        footer {
+            text-align: center;
+            padding: 25px;
+            color: #64748b;
+            font-size: 13px;
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h1>مقارن أسعار الأدوية</h1>
+    <p>ابحث وقارن الأسعار بين الصيدليات السعودية</p>
+</header>
+
+<main>
+    <section class="search-box">
+        <input
+            type="text"
+            id="search"
+            placeholder="اكتب اسم الدواء أو الباركود"
+        >
+
+        <button onclick="searchProduct()">بحث عن الدواء</button>
+    </section>
+
+    <section id="results">
+        <div class="empty">
+            اكتب اسم الدواء أو الباركود لبدء البحث.
+        </div>
+    </section>
+</main>
+
+<footer>
+    الأسعار والتوفر يعتمدان على آخر بيانات موثوقة تم تحديثها.
+</footer>
+
+<script>
+    async function searchProduct() {
+        const query = document.getElementById("search").value.trim();
+        const results = document.getElementById("results");
+
+        if (!query) {
+            results.innerHTML =
+                '<div class="empty">اكتب اسم الدواء أو الباركود أولاً.</div>';
+            return;
+        }
+
+        results.innerHTML = "جاري البحث...";
+
+        try {
+            const response = await fetch("/products");
+
+            if (!response.ok) {
+                throw new Error("فشل الاتصال");
+            }
+
+            const products = await response.json();
+
+            const filtered = products.filter(product =>
+                product.name?.toLowerCase().includes(query.toLowerCase()) ||
+                product.barcode?.includes(query)
+            );
+
+            results.innerHTML = filtered.length
+                ? filtered.map(product => `
+                    <div class="product">
+                        <h3>${escapeHTML(product.name || "")}</h3>
+                        <p>الحجم: ${escapeHTML(product.size || "غير محدد")}</p>
+                        <p>الباركود: ${escapeHTML(product.barcode || "")}</p>
+                        <p>عروض الأسعار: لم تُضف بيانات بعد.</p>
+                    </div>
+                `).join("")
+                : '<div class="empty">لم يتم العثور على المنتج.</div>';
+
+        } catch (error) {
+            results.innerHTML =
+                '<div class="empty">تعذر الاتصال بالسيرفر.</div>';
+        }
+    }
+
+    function escapeHTML(value) {
+        return String(value).replace(/[&<>"']/g, char => ({
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#39;"
+        })[char]);
+    }
+</script>
+<div style="margin: 20px 0; text-align: center;">
+    <h3>ابحث عن المنتج بالتصوير</h3>
+
+    <input
+        type="file"
+        id="productCamera"
+        accept="image/*"
+        capture="environment"
+    >
+
+    <p>صوّر المنتج بالكاميرا أو اختر صورة من جهازك</p>
+</div>
+<img id="productPreview" 
+     style="display:none; max-width:250px; margin:15px auto;">
+
+<script>
+document.getElementById("productCamera").addEventListener("change", function(event) {
+    const file = event.target.files[0];
+
+    if (file) {
+        const preview = document.getElementById("productPreview");
+        preview.src = URL.createObjectURL(file);
+        preview.style.display = "block";
+    }
+});
+</script>
+</body>
+</html>
