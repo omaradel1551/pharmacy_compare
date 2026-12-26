@@ -117,3 +117,35 @@ def search_products(q: str):
     )
 
     return matched_product
+    import httpx
+
+@app.get("/pharmacy-status")
+async def pharmacy_status():
+    pharmacies = {
+        "Nahdi": "https://www.nahdionline.com/en-sa",
+        "United Pharmacy": "https://unitedpharmacy.sa/ar/unitedpahrmacy-sa",
+        "Al-Dawaa": "https://www.al-dawaa.com/en/",
+        "Lemon": "https://lemon.sa/en/",
+        "Innova": "https://innovapharmacy.com/en"
+    }
+
+    results = {}
+
+    async with httpx.AsyncClient(
+        follow_redirects=True,
+        timeout=20
+    ) as client:
+        for name, url in pharmacies.items():
+            try:
+                response = await client.get(url)
+                results[name] = {
+                    "status_code": response.status_code,
+                    "reachable": response.status_code < 400
+                }
+            except Exception as error:
+                results[name] = {
+                    "reachable": False,
+                    "error": str(error)
+                }
+
+    return results
