@@ -4,6 +4,7 @@ from supabase import create_client
 from dotenv import load_dotenv
 from pharmacy_search import search_product
 import os
+import httpx
 
 load_dotenv()
 
