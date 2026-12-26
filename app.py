@@ -94,7 +94,7 @@ def compare_prices(barcode: str):
         "offers": offers,
         "best_offer": best_offer
     }
-    @app.get("/search")
+@app.get("/search")
 def search_products(q: str):
     result = supabase.table("products").select("*").execute()
 
